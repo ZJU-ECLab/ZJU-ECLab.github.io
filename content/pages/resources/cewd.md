@@ -27,9 +27,6 @@ After signing it by hand, send a scanned PDF copy of the agreement to
 **Please note.** If someone other than your lab’s principal investigator (PI)
 sends the request, please cc your PI on the email.
 
-**请注意。** 若申请邮件并非由您所在课题组的负责人（导师）发出，请在邮件中抄送该负责人。
-{: lang="zh-CN" }
-
 - [CEWD User Agreement (English)](/assets/files/forms/cewd-agreement-en.docx)
 - [CEWD User Agreement（中文）](/assets/files/forms/cewd-agreement-cn.docx)
 
