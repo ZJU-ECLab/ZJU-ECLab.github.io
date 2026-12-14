@@ -1,20 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="page-head reveal">
+<section class="page-head">
   <h1 class="page-title">{{ page.title }}</h1>
   {% if page.subtitle %}<p class="page-subtitle">{{ page.subtitle }}</p>{% endif %}
 </section>
 
-<div class="section-wave-gradient" aria-hidden="true"></div>
-
 <section class="journal-banner" aria-labelledby="digest-heading">
-  <h2 class="section-h reveal" id="digest-heading">Research Digest</h2>
-  <a class="journal-card reveal" href="{{ page.digest.href }}">
+  <h2 class="section-h" id="digest-heading">Research Digest</h2>
+  <a class="journal-card" href="{{ page.digest.href }}">
     <div class="journal-cover" aria-hidden="true">
-      <img src="/assets/img/journal-cover.png" alt="" loading="lazy" />
+      <img src="/assets/img/journal-cover.png" width="1020" height="1219" alt="" loading="lazy" />
     </div>
     <div class="journal-text">
-      <span class="journal-eyebrow">Weekly Research Digest</span>
       <h3 class="journal-title">{{ page.digest.title }}</h3>
       <p class="journal-desc">{{ page.digest.description }}</p>
       <span class="journal-cta">Browse the latest issue <span aria-hidden="true">→</span></span>
@@ -23,10 +20,10 @@
 </section>
 
 <section class="resource-index" id="emotion-databases" aria-labelledby="databases-heading">
-  <h2 class="section-h reveal" id="databases-heading">Emotion Databases</h2>
-  <div class="resource-grid reveal-stagger">
+  <h2 class="section-h" id="databases-heading">Emotion Databases</h2>
+  <div class="resource-grid">
     {% for db in page.databases %}
-    <a class="resource-card tilt-card" href="{{ db.href }}">
+    <a class="resource-card" href="{{ db.href }}">
       <span class="resource-abbr">{{ db.abbr }}</span>
       <h3 class="resource-name">{{ db.name }}</h3>
       <p class="resource-blurb">{{ db.blurb }}</p>

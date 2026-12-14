@@ -16,19 +16,19 @@ research:
   heading: Research Areas
   areas:
     - name: Culture and Emotion
-      illustration: culture
+      illustration: /assets/img/research/culture.webp
       description: >-
         We investigate how **culture shapes emotional experience, expression, perception, and understanding**. Our work examines both similarities and variation across cultures, from widely studied emotions to more complex and culturally salient emotional experiences.
     - name: Multimodal Emotion Communication
-      illustration: multimodal
+      illustration: /assets/img/research/multimodal.webp
       description: >-
         We study how emotions are communicated through **faces and voices**, and how people use information from different channels to understand others' emotions. Our work includes facial expressions, vocal bursts, speech prosody, body movements, and the integration of emotional signals across modalities.
     - name: Emotion in the Arts
-      illustration: arts
+      illustration: /assets/img/research/arts.webp
       description: >-
         We examine how emotions are **expressed, perceived, and experienced through artistic forms**, including **drawing, music, film, and dance**. We are particularly interested in how artistic forms communicate emotion across cultures and how cultural experience shapes their interpretation.
     - name: Emotion and Social Cognition
-      illustration: social
+      illustration: /assets/img/research/social.webp
       description: >-
         We investigate how **emotion and culture shape the way people perceive, evaluate, and understand others**. This work examines how emotional, contextual, and temporal information is integrated in social judgment and impression formation.
 highlights:

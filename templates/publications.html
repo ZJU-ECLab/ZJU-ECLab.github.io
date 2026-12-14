@@ -6,27 +6,25 @@
 </a>
 {% endmacro %}
 {% block content %}
-<section class="page-head reveal">
+<section class="page-head">
   <h1 class="page-title">Publications</h1>
   {% if data.note %}<p class="pub-legend">{{ data.note | inline_md }}</p>{% endif %}
 </section>
 
-<div class="section-wave-gradient" aria-hidden="true"></div>
-
 <section class="pubs">
-  <div class="chip-group reveal" data-chips>
-    <button class="chip chip--selected" data-year="all">All <span class="chip-count">{{ data.total }}</span></button>
+  <div class="chip-group" role="group" aria-label="Filter publications by year" data-chips>
+    <button class="chip" aria-pressed="true" data-year="all">All <span class="chip-count">{{ data.total }}</span></button>
     {% for year, items in data.by_year %}
-    <button class="chip" data-year="{{ year }}">{{ year }} <span class="chip-count">{{ items | length }}</span></button>
+    <button class="chip" aria-pressed="false" data-year="{{ year }}">{{ year }} <span class="chip-count">{{ items | length }}</span></button>
     {% endfor %}
   </div>
 
   {% for year, items in data.by_year %}
   <div class="pub-year-group" data-year="{{ year }}">
-    <h2 class="pub-year reveal">{{ year }}</h2>
-    <div class="reveal-stagger">
+    <h2 class="pub-year">{{ year }}</h2>
+    <div class="pub-list">
     {% for p in items %}
-    <article class="pub-card tilt-card">
+    <article class="pub-card">
       {% set publication_url = p.doi or p.manuscript %}
       {% if publication_url %}
       <a class="pub-link" href="{{ publication_url }}" target="_blank" rel="noopener">
@@ -60,6 +58,7 @@
 
 <script>
   (function() {
+    'use strict';
     var group = document.querySelector('.chip-group[data-chips]');
     if (!group) return;
     var chips = group.querySelectorAll('.chip');
@@ -67,15 +66,12 @@
 
     chips.forEach(function(chip) {
       chip.addEventListener('click', function() {
-        chips.forEach(function(c) { c.classList.remove('chip--selected'); });
-        chip.classList.add('chip--selected');
+        chips.forEach(function(c) {
+          c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
+        });
         var year = chip.getAttribute('data-year');
         yearGroups.forEach(function(g) {
-          if (year === 'all' || g.getAttribute('data-year') === year) {
-            g.style.display = '';
-          } else {
-            g.style.display = 'none';
-          }
+          g.hidden = year !== 'all' && g.getAttribute('data-year') !== year;
         });
       });
     });

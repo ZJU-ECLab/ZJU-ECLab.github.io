@@ -1,6 +1,6 @@
 /* Emotion & Culture Lab — shared site interactions
  * Theme toggle (persisted), mobile nav drawer, scroll progress bar,
- * M3 Expressive scroll-reveal, appbar scroll state, button ripple.
+ * dropdown navigation, lightboxes, carousels and back to top.
  * Vanilla JS, no dependencies. */
 (function () {
   'use strict';
@@ -63,16 +63,27 @@
   var drawer = document.getElementById('mobile-drawer');
   var scrim = document.getElementById('drawer-scrim');
 
+  var drawerClose = drawer && drawer.querySelector('.drawer-close');
+
   function setDrawer(open) {
-    if (!drawer) return;
+    if (!drawer || drawer.classList.contains('open') === open) return;
+    drawer.inert = !open;
+    document.querySelectorAll('.site-appbar, main, .site-footer, #back-to-top').forEach(function (el) {
+      el.inert = open;
+    });
     drawer.classList.toggle('open', open);
     if (scrim) scrim.classList.toggle('open', open);
     drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
-    if (navToggle) navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    (open ? drawerClose : navToggle).focus({ preventScroll: true });
   }
 
   if (navToggle) navToggle.addEventListener('click', function () {
     setDrawer(!drawer.classList.contains('open'));
+  });
+  if (drawerClose) drawerClose.addEventListener('click', function () { setDrawer(false); });
+  window.addEventListener('resize', function () {
+    if (navToggle && !navToggle.offsetWidth) setDrawer(false);
   });
   if (scrim) scrim.addEventListener('click', function () { setDrawer(false); });
   if (drawer) drawer.addEventListener('click', function (e) {
@@ -109,40 +120,6 @@
     }, { passive: true });
   }
 
-  // ── M3 Expressive scroll-reveal (IntersectionObserver) ──
-  (function initReveal() {
-    // respect reduced motion — show everything immediately
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale, .reveal-stagger').forEach(function (el) {
-        el.classList.add('revealed');
-      });
-      return;
-    }
-
-    var revealEls = document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale, .reveal-stagger');
-    if (!revealEls.length) return;
-
-    if (!('IntersectionObserver' in window)) {
-      // fallback: show everything
-      revealEls.forEach(function (el) { el.classList.add('revealed'); });
-      return;
-    }
-
-    var observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('revealed');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, {
-      threshold: 0.1,
-      rootMargin: '0px 0px -40px 0px'
-    });
-
-    revealEls.forEach(function (el) { observer.observe(el); });
-  })();
-
   // ── button ripple position tracking ──
   document.querySelectorAll('.btn').forEach(function (btn) {
     btn.addEventListener('pointerdown', function (e) {
@@ -153,92 +130,6 @@
       btn.style.setProperty('--ripple-y', y + '%');
     });
   });
-
-  // ── M3 Expressive — 3D tilt cards ──
-  (function initTiltCards() {
-    if (!window.matchMedia('(pointer: fine)').matches) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    document.querySelectorAll('.tilt-card').forEach(function(card) {
-      card.addEventListener('pointermove', function(e) {
-        var rect = card.getBoundingClientRect();
-        var x = (e.clientX - rect.left) / rect.width - 0.5;
-        var y = (e.clientY - rect.top) / rect.height - 0.5;
-        card.style.setProperty('--tilt-x', (-y * 8).toFixed(2) + 'deg');
-        card.style.setProperty('--tilt-y', (x * 8).toFixed(2) + 'deg');
-      });
-      card.addEventListener('pointerleave', function() {
-        card.style.setProperty('--tilt-x', '0deg');
-        card.style.setProperty('--tilt-y', '0deg');
-      });
-    });
-  })();
-
-  // ── M3 Expressive — Hero scroll exit (JS fallback) ──
-  (function initHeroScrollExit() {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var canvas = document.querySelector('.hero-canvas');
-    var inner = document.querySelector('.hero-inner');
-    if (!canvas || !inner) return;
-
-    // Check if CSS scroll-timeline is supported
-    if (CSS && CSS.supports && CSS.supports('animation-timeline', 'scroll()')) return;
-
-    var ticking = false;
-    window.addEventListener('scroll', function() {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(function() {
-        var scrollY = window.scrollY;
-        var maxScroll = 400; // px of scroll to complete the effect
-        var t = Math.min(scrollY / maxScroll, 1);
-        // Ease out
-        t = 1 - Math.pow(1 - t, 3);
-        canvas.style.opacity = (1 - t).toFixed(3);
-        canvas.style.transform = 'scale(' + (1 - t * 0.25).toFixed(3) + ') translateY(' + (-t * 80).toFixed(1) + 'px)';
-        canvas.style.filter = 'blur(' + (t * 20).toFixed(1) + 'px)';
-        inner.style.opacity = (1 - t).toFixed(3);
-        inner.style.transform = 'translateY(' + (-t * 40).toFixed(1) + 'px) scale(' + (1 - t * 0.04).toFixed(3) + ')';
-        ticking = false;
-      });
-    }, { passive: true });
-  })();
-
-  // ── M3 Expressive — Emoticon hover interaction ──
-  (function initEmoticonHover() {
-    if (!window.matchMedia('(pointer: fine)').matches) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    var field = document.getElementById('emoticon-field');
-    if (!field) return;
-
-    var ticking = false;
-    field.addEventListener('pointermove', function(e) {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(function() {
-        var emoticons = field.querySelectorAll('.floating-emoticon');
-        var mx = e.clientX, my = e.clientY;
-        emoticons.forEach(function(em) {
-          var rect = em.getBoundingClientRect();
-          var cx = rect.left + rect.width / 2;
-          var cy = rect.top + rect.height / 2;
-          var dist = Math.hypot(mx - cx, my - cy);
-          if (dist < 120) {
-            em.classList.add('hovered');
-          } else {
-            em.classList.remove('hovered');
-          }
-        });
-        ticking = false;
-      });
-    });
-    field.addEventListener('pointerleave', function() {
-      field.querySelectorAll('.floating-emoticon.hovered').forEach(function(em) {
-        em.classList.remove('hovered');
-      });
-    });
-  })();
 
   // ── shared image lightbox (QR code, alumni photos, news images) ──
   (function initImageLightbox() {
@@ -258,13 +149,13 @@
       else { cap.textContent = ''; cap.hidden = true; }
       box.classList.add('open');
       box.setAttribute('aria-hidden', 'false');
-      if (closeBtn) closeBtn.focus();
+      if (closeBtn) closeBtn.focus({ preventScroll: true });
     }
     function close() {
+      if (lastFocus) lastFocus.focus({ preventScroll: true });
       box.classList.remove('open');
       box.setAttribute('aria-hidden', 'true');
-      bigImg.src = '';
-      if (lastFocus && lastFocus.focus) lastFocus.focus();
+      bigImg.removeAttribute('src');
     }
 
     // Event delegation: any element with [data-zoomable] opens the lightbox.
@@ -338,114 +229,6 @@
     });
   })();
 
-  // ── scattered watercolor emoticons drifting over the banner + welcome ──
-  (function initEmoticons() {
-    var field = document.getElementById('emoticon-field');
-    if (!field) return;
-    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    var TOTAL = 20; // emoticon-01..emoticon-20
-    // Pick just a handful each load so it stays calm and uncluttered.
-    var vw = window.innerWidth;
-    var howMany = vw < 600 ? 4 : (vw < 980 ? 6 : 8);
-
-    // Shuffle indices 1..20 and take the first `howMany`.
-    var idx = [];
-    for (var i = 1; i <= TOTAL; i++) idx.push(i);
-    for (var s = idx.length - 1; s > 0; s--) {
-      var j = Math.floor(Math.random() * (s + 1));
-      var t = idx[s]; idx[s] = idx[j]; idx[j] = t;
-    }
-    var chosen = idx.slice(0, howMany);
-
-    // Figure out where the welcome (intro) section sits inside the zone so we
-    // can make any emoticon overlapping the welcome text extra-transparent.
-    var zoneH = field.offsetHeight || 1;
-    var intro = document.querySelector('.home-intro');
-    var introTopPct = 100;
-    if (intro) {
-      // offsetTop is relative to the positioned .hero-zone wrapper
-      introTopPct = (intro.offsetTop / zoneH) * 100;
-    }
-
-    // Distribute across vertical bands so they don't clump.
-    var bands = howMany;
-    chosen.forEach(function (n, k) {
-      var node = document.createElement('div');
-      node.className = 'floating-emoticon';
-
-      // Position: spread vertically across the zone; bias left/right gutters
-      // so they frame the content rather than cover it.
-      var topPct = (k + 0.5) / bands * 100 + (Math.random() * 8 - 4);
-      var edgeBias = Math.random() < 0.5 ? 0 : 1;
-      var leftPct = edgeBias
-        ? 72 + Math.random() * 22      // right gutter
-        : 3 + Math.random() * 17;      // left gutter
-      // occasionally allow a centered one for variety
-      if (Math.random() < 0.15) leftPct = 30 + Math.random() * 40;
-
-      var size = 40 + Math.random() * 44;           // 40–84px
-      var rot = (Math.random() * 28 - 14);          // -14..14deg
-      var dx = (Math.random() * 26 - 13);           // drift x
-      var dy = (-10 - Math.random() * 22);          // drift up
-      var dur = 14 + Math.random() * 12;            // 14–26s
-      var delay = Math.random() * -8;               // desync
-
-      // Comfortable, low opacity overall; even fainter over the welcome text.
-      var overWelcome = topPct >= introTopPct - 4;
-      var opacity = overWelcome
-        ? 0.14 + Math.random() * 0.10   // 0.14–0.24 beneath welcome text
-        : 0.34 + Math.random() * 0.22;  // 0.34–0.56 around the banner
-
-      node.style.top = topPct.toFixed(2) + '%';
-      node.style.left = leftPct.toFixed(2) + '%';
-      node.style.setProperty('--em-size', size.toFixed(0) + 'px');
-      node.style.setProperty('--em-opacity', opacity.toFixed(2));
-      node.style.setProperty('--em-rot', rot.toFixed(1) + 'deg');
-      node.style.setProperty('--em-dx', dx.toFixed(1) + 'px');
-      node.style.setProperty('--em-dy', dy.toFixed(1) + 'px');
-      node.style.setProperty('--em-dur', dur.toFixed(1) + 's');
-      node.style.setProperty('--em-delay', (delay).toFixed(1) + 's');
-      if (reduce) {
-        node.style.animation = 'none';
-        node.style.opacity = opacity.toFixed(2);
-        node.style.transform = 'rotate(' + rot.toFixed(1) + 'deg)';
-      }
-
-      var img = document.createElement('img');
-      var name = 'emoticon-' + (n < 10 ? '0' + n : n) + '.webp';
-      img.src = '/assets/img/emoticons/' + name;
-      img.alt = '';
-      img.loading = 'lazy';
-      node.appendChild(img);
-      field.appendChild(node);
-    });
-
-    // Gentle cursor parallax — emoticons lean toward the pointer, giving the
-    // page a living, emotive feel. Skipped under reduced-motion / touch.
-    if (!reduce && window.matchMedia('(pointer: fine)').matches) {
-      var nodes = Array.prototype.slice.call(field.children);
-      var depths = nodes.map(function () { return 6 + Math.random() * 18; });
-      var ticking = false;
-      window.addEventListener('pointermove', function (e) {
-        if (ticking) return;
-        ticking = true;
-        requestAnimationFrame(function () {
-          var cx = window.innerWidth / 2;
-          var cy = window.innerHeight / 2;
-          var nx = (e.clientX - cx) / cx;   // -1..1
-          var ny = (e.clientY - cy) / cy;
-          nodes.forEach(function (n, i) {
-            var d = depths[i];
-            n.style.setProperty('--em-px', (nx * d).toFixed(1) + 'px');
-            n.style.setProperty('--em-py', (ny * d).toFixed(1) + 'px');
-          });
-          ticking = false;
-        });
-      }, { passive: true });
-    }
-  })();
-
   // ── M3 Expressive back-to-top FAB ──
   (function initBackToTop() {
     var fab = document.getElementById('back-to-top');
@@ -499,7 +282,7 @@
     if (window.scrollY > SHOW_THRESHOLD) setVisible(true);
   })();
 
-  // ── dropdown menu positioning (portal pattern for blur effect) ──
+  // ── dropdown menu positioning ──
   (function initDropdownPortals() {
     var navItems = document.querySelectorAll('.nav-item.has-children');
     if (!navItems.length) return;
@@ -532,7 +315,7 @@
       
       // Position below the nav link, centered horizontally
       var left = linkRect.left + (linkRect.width / 2) - (submenuWidth / 2);
-      var top = linkRect.bottom + 12;  // Increased gap from 6px to 12px
+      var top = linkRect.bottom + 4;
       
       // Keep within viewport bounds
       var rightEdge = left + submenuWidth;
@@ -587,7 +370,7 @@
       var navLink = navItem.querySelector('.nav-link');
       if (!submenu || !navLink) return;
       
-      // Move submenu to body (portal pattern to escape appbar's backdrop-filter)
+      // Position submenus independently of the fixed header.
       document.body.appendChild(submenu);
       
       // Show on hover
@@ -651,7 +434,8 @@
       // Reposition on scroll/resize
       var repositionHandler = function() {
         if (submenu.classList.contains('open')) {
-          positionSubmenu(navItem, submenu);
+          if (navLink.offsetWidth) positionSubmenu(navItem, submenu);
+          else hideSubmenu(navItem, submenu, true);
         }
       };
       window.addEventListener('scroll', repositionHandler, { passive: true });

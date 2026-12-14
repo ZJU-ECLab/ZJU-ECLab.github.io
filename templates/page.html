@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="page-head reveal">
+<section class="page-head">
   <h1 class="page-title">{{ page.title }}</h1>
-  {% if page.subtitle %}<p class="page-subtitle">{{ page.subtitle }}</p>{% endif %}
+  {% if page.subtitle and page.subtitle not in page.title %}<p class="page-subtitle">{{ page.subtitle }}</p>{% endif %}
 </section>
 
-<section class="prose page-prose reveal">
+<section class="prose page-prose">
   {{ content | safe }}
 </section>
 {% endblock %}

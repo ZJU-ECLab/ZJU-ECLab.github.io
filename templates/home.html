@@ -1,55 +1,50 @@
 {% extends "base.html" %}
-{% from "research-art.html" import research_art %}
+
+{% macro arrow(diagonal=false) -%}
+<svg class="link-arrow" width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+  <path d="{{ 'M5 16 17 4M5 4h12v12' if diagonal else 'M1 10h19M13 3l7 7-7 7' }}" />
+</svg>
+{%- endmacro %}
 
 {% block title %}{{ site.name }} · Zhejiang University{% endblock %}
 
 {% block content %}
-<!-- ── Hero — M3 Expressive; the face blends into the page as the focal image ── -->
-<div class="hero-zone">
-  <!-- Emoticons drift faintly across the hero -->
-  <div class="emoticon-field" aria-hidden="true" id="emoticon-field"></div>
-
-  <section class="hero">
-    <!-- Left: identity + statement -->
-    <div class="hero-copy">
-      <span class="hero-eyebrow">浙江大学 · Zhejiang University</span>
-      <h1 class="hero-title">{{ page.hero.title }}</h1>
-      {% if page.hero.tagline %}
-      <p class="hero-tagline">{{ page.hero.tagline }}</p>
-      {% endif %}
-      {% if page.hero.lead %}
-      <p class="hero-lead">{{ page.hero.lead | inline_md }}</p>
-      {% endif %}
-      {% if page.hero.actions %}
-      <div class="hero-actions">
-        {% for a in page.hero.actions %}
-        <a class="btn {{ 'btn-filled' if loop.first else 'btn-tonal' }}" href="{{ a.href }}">{{ a.label }}</a>
-        {% endfor %}
-      </div>
-      {% endif %}
+<section class="hero">
+  <div class="hero-copy">
+    {% set first, ampersand, last = page.hero.title.partition(' & ') %}
+    <h1 class="hero-title">{{ first }}{% if ampersand %} <span>&amp;</span><br /> {{ last }}{% endif %}</h1>
+    <p class="hero-tagline">{{ page.hero.tagline }}</p>
+    <p class="hero-lead">{{ page.hero.lead | inline_md }}</p>
+    <div class="hero-actions">
+      {% for action in page.hero.actions %}
+      <a class="{{ 'hero-primary' if loop.first else 'text-link' }}" href="{{ action.href }}">
+        {{ action.label }} {{ arrow(not loop.first) }}
+      </a>
+      {% endfor %}
     </div>
-
-    <!-- Right: the face — focal image, melted into the page via a soft accent glow -->
-    <figure class="hero-figure">
-      <img class="hero-face" src="/assets/img/face.png"
-           alt="A single human face divided into six tiles, each showing a different emotional expression"
-           width="753" height="1045" />
-    </figure>
-  </section>
-
-</div>
+  </div>
+  <figure class="hero-figure">
+    <div class="hero-face" role="img" aria-label="A single face assembled from six photographs of different facial expressions.">
+      {% for piece in range(6) %}
+      <div class="hero-face-piece" aria-hidden="true">
+        <img src="/assets/img/face.png" width="753" height="1045" alt=""{% if loop.first %} fetchpriority="high"{% endif %} />
+      </div>
+      {% endfor %}
+    </div>
+    <div class="hero-profiles" aria-hidden="true">
+      <img src="/assets/img/research/profiles.webp" width="1320" height="1060" alt="" />
+    </div>
+  </figure>
+</section>
 
 <section class="research" id="research-areas" aria-labelledby="research-heading">
-  <div class="research-head reveal">
-    <h2 class="research-title" id="research-heading">{{ page.research.heading }}</h2>
-    {% if page.research.intro %}
-    <p class="research-intro">{{ page.research.intro }}</p>
-    {% endif %}
-  </div>
+  <h2 class="section-h" id="research-heading">{{ page.research.heading }}</h2>
   <div class="research-areas">
     {% for area in page.research.areas %}
-    <article class="research-area reveal">
-      <div class="research-illustration" aria-hidden="true">{{ research_art(area.illustration) }}</div>
+    <article class="research-area">
+      <div class="research-illustration" aria-hidden="true">
+        <img src="{{ area.illustration }}" width="280" height="196" alt="" />
+      </div>
       <h3 class="research-area-title">{{ area.name }}</h3>
       <p class="research-description">{{ area.description | inline_md }}</p>
     </article>
@@ -58,8 +53,8 @@
 </section>
 
 <section class="research-approach" aria-labelledby="approach-heading">
-  <h2 class="section-h reveal" id="approach-heading">{{ page.approach.heading }}</h2>
-  <div class="approach-copy prose reveal">
+  <h2 class="section-h" id="approach-heading">{{ page.approach.heading }}</h2>
+  <div class="approach-copy prose">
     {% for paragraph in page.approach.paragraphs %}
     <p>{{ paragraph | inline_md }}</p>
     {% endfor %}
@@ -70,7 +65,7 @@
 <section class="highlights" id="recent-highlights" aria-labelledby="highlights-heading">
   <div class="highlights-head">
     <h2 class="section-h" id="highlights-heading">Recent Highlights</h2>
-    <a class="btn btn-text" href="/news/">All highlights <span aria-hidden="true">→</span></a>
+    <a class="text-link" href="/news/">All highlights {{ arrow() }}</a>
   </div>
   <div class="highlights-grid">
     {% for post in highlights %}
@@ -81,14 +76,14 @@
         <img src="{{ cover }}" alt="{{ post.meta.highlight_image_alt | default('') }}" loading="lazy" decoding="async" />
       </div>
       {% endif %}
-      <div class="highlight-body">
+      <div class="highlight-body"{% if post.meta.lang %} lang="{{ post.meta.lang }}"{% endif %}>
         <div class="highlight-meta">
           <time datetime="{{ post.date }}">{{ post.date_display }}</time>
           {% if post.meta.category %}<span>{{ post.meta.category }}</span>{% endif %}
         </div>
         <h3>{{ post.meta.highlight_title | default(post.meta.title) }}</h3>
         <p>{{ post.meta.excerpt | inline_md }}</p>
-        <span class="highlight-cta">Read more <span aria-hidden="true">↗</span></span>
+        <span class="highlight-cta">Read more {{ arrow(true) }}</span>
       </div>
     </a>
     {% endfor %}

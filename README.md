@@ -97,7 +97,7 @@ nix develop --command python3 build.py --serve    # build, then serve on :8000
 The build fails loudly if any `/assets/...` reference has no matching file, so
 broken images can't ship silently.
 
-## The weekly journal
+## The journal archive
 
 The journal is a self-contained SPA whose public JSON is served from CloudBase
 object storage. The external
@@ -105,6 +105,12 @@ object storage. The external
 `journal/v1/issues/<label>.json`, publishes `journal/v1/manifest.json` last, and
 verifies both through the production CDN before announcing a new issue. New
 issues therefore go live without changing or rebuilding this repository.
+
+The archive groups full calendar months as monthly editions. A weekly issue
+appears in the date filters for every month it covers. Searching the archive
+loads the issue files that match those filters on demand and reuses them for
+the rest of the visit. Papers that appear in multiple editions are combined
+by DOI, with the title used when a DOI is unavailable.
 
 ## Hidden internal progress page
 

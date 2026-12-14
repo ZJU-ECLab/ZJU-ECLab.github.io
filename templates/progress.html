@@ -1,26 +1,21 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="page-head progress-head" aria-labelledby="progress-page-title" lang="zh-CN">
-  <h1 class="page-title" id="progress-page-title">{{ page.title }}</h1>
-</section>
-
-<section class="progress-shell" data-progress-app lang="zh-CN"
+<section class="progress-shell" data-progress-app lang="zh-CN" aria-labelledby="progress-page-title"
          data-cloudbase-env="{{ page.cloudbase_env }}"
          data-cloudbase-region="{{ page.cloudbase_region | default('ap-shanghai', true) }}"
          data-cloudbase-function="{{ page.cloudbase_function | default('progress-api', true) }}"
          data-leader-id="{{ leader_id }}">
+  <header class="progress-head">
+    <h1 class="page-title" id="progress-page-title">{{ page.title }}</h1>
+    <p lang="en">Research Progress</p>
+    <div class="progress-art" aria-hidden="true">
+      <img src="/assets/img/research/social.webp" width="280" height="196" alt="" />
+    </div>
+  </header>
+
   <div class="progress-gate" data-progress-gate>
     <div class="progress-login-card">
-      <div class="progress-login-mark" aria-hidden="true">
-        <svg class="progress-material-icon" viewBox="0 -960 960 960" width="26" height="26"
-             fill="currentColor" aria-hidden="true" focusable="false">
-          <path d="M234-276q51-39 114-61.5T480-360q69 0 132 22.5T726-276q35-41 54.5-93T800-480q0-133-93.5-226.5T480-800q-133 0-226.5 93.5T160-480q0 59 19.5 111t54.5 93Zm146.5-204.5Q340-521 340-580t40.5-99.5Q421-720 480-720t99.5 40.5Q620-639 620-580t-40.5 99.5Q539-440 480-440t-99.5-40.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm100-95.5q47-15.5 86-44.5-39-29-86-44.5T480-280q-53 0-100 15.5T294-220q39 29 86 44.5T480-160q53 0 100-15.5ZM523-537q17-17 17-43t-17-43q-17-17-43-17t-43 17q-17 17-17 43t17 43q17 17 43 17t43-17Z" />
-        </svg>
-      </div>
-      <div class="progress-login-heading">
-        <p>成员验证</p>
-        <h2 class="progress-login-title">登录课题进展</h2>
-      </div>
+      <h2 class="progress-login-title">成员验证</h2>
       <form class="progress-login-form" data-phone-login>
         <label class="progress-field">
           <span>手机号</span>
@@ -116,32 +111,31 @@
       <button class="progress-project-nav-scrim" type="button" data-project-nav-scrim
               aria-label="关闭课题导航" hidden></button>
 
-      <button class="progress-project-nav-fab" type="button" data-project-nav-toggle
-              aria-label="打开课题导航" aria-controls="progress-project-rail"
-              aria-expanded="false" title="课题导航" hidden>
-        <svg class="progress-material-icon" viewBox="0 -960 960 960" width="24" height="24"
-             fill="currentColor" aria-hidden="true" focusable="false">
-          <path d="M460.5-413.5Q451-416 442-421L104-605q-11-6-15.5-15T84-640q0-11 4.5-20t15.5-15l338-184q9-5 18.5-7.5T480-869q10 0 19.5 2.5T518-859l338 184q11 6 15.5 15t4.5 20q0 11-4.5 20T856-605L518-421q-9 5-18.5 7.5T480-411q-10 0-19.5-2.5ZM480-491l273-149-273-149-273 149 273 149Zm0 160 314-171q2-1 19-5 17 0 28.5 11.5T853-467q0 11-5 20t-16 15L518-261q-9 5-18.5 7.5T480-251q-10 0-19.5-2.5T442-261L128-432q-11-6-16-15t-5-20q0-17 11.5-28.5T147-507q5 0 9.5 1.5t9.5 3.5l314 171Zm0 160 314-171q2-1 19-5 17 0 28.5 11.5T853-307q0 11-5 20t-16 15L518-101q-9 5-18.5 7.5T480-91q-10 0-19.5-2.5T442-101L128-272q-11-6-16-15t-5-20q0-17 11.5-28.5T147-347q5 0 9.5 1.5t9.5 3.5l314 171Z" />
-        </svg>
-        <span class="progress-project-nav-fab-label" data-project-nav-toggle-label>课题导航</span>
-      </button>
-
       <section class="progress-panel progress-panel--board" aria-live="polite"
                aria-labelledby="progress-board-title">
         <div class="progress-board-head">
           <div class="progress-board-title">
             <h2 id="progress-board-title">课题</h2>
+            <button class="progress-project-nav-toggle" type="button" data-project-nav-toggle
+                    aria-label="打开课题导航" aria-controls="progress-project-rail"
+                    aria-expanded="false" title="课题导航" hidden>
+              <svg class="progress-material-icon" viewBox="0 -960 960 960" width="24" height="24"
+                   fill="currentColor" aria-hidden="true" focusable="false">
+                <path d="M460.5-413.5Q451-416 442-421L104-605q-11-6-15.5-15T84-640q0-11 4.5-20t15.5-15l338-184q9-5 18.5-7.5T480-869q10 0 19.5 2.5T518-859l338 184q11 6 15.5 15t4.5 20q0 11-4.5 20T856-605L518-421q-9 5-18.5 7.5T480-411q-10 0-19.5-2.5ZM480-491l273-149-273-149-273 149 273 149Zm0 160 314-171q2-1 19-5 17 0 28.5 11.5T853-467q0 11-5 20t-16 15L518-261q-9 5-18.5 7.5T480-251q-10 0-19.5-2.5T442-261L128-432q-11-6-16-15t-5-20q0-17 11.5-28.5T147-507q5 0 9.5 1.5t9.5 3.5l314 171Zm0 160 314-171q2-1 19-5 17 0 28.5 11.5T853-307q0 11-5 20t-16 15L518-101q-9 5-18.5 7.5T480-91q-10 0-19.5-2.5T442-101L128-272q-11-6-16-15t-5-20q0-17 11.5-28.5T147-347q5 0 9.5 1.5t9.5 3.5l314 171Z" />
+              </svg>
+              <span class="progress-project-nav-toggle-label" data-project-nav-toggle-label>课题导航</span>
+            </button>
             <span class="progress-board-count" data-project-count>0 个课题</span>
           </div>
           <div class="progress-board-actions">
             <div class="progress-create" data-project-create>
               <button class="progress-create-toggle" type="button" data-project-toggle
                       aria-expanded="false" aria-controls="progress-create-form">
-              <span class="progress-create-icon" aria-hidden="true">
-                <svg class="progress-material-icon" viewBox="0 0 24 24" width="17" height="17"
-                     fill="currentColor" aria-hidden="true" focusable="false">
-                  <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-                </svg>
+                <span class="progress-create-icon" aria-hidden="true">
+                  <svg class="progress-material-icon" viewBox="0 0 24 24" width="17" height="17"
+                       fill="currentColor" aria-hidden="true" focusable="false">
+                    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                  </svg>
                 </span>
                 <span>新建课题</span>
               </button>

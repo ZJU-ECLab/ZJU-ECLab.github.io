@@ -1,18 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="page-head reveal">
+<section class="page-head">
   <h1 class="page-title">Alumni</h1>
 </section>
 
-<div class="section-wave-gradient" aria-hidden="true"></div>
-
 <section class="alumni-section">
-  <h2 class="section-h reveal">Former Students and Lab Members</h2>
+  <h2 class="section-h">Former Students and Lab Members</h2>
   {% for grp in data.alumni_groups %}
-  <div class="advisee-group reveal">
+  <div class="advisee-group">
     <h3 class="advisee-inst">{{ grp.institution }}</h3>
     {% if grp.note %}<p class="advisee-note">{{ grp.note }}</p>{% endif %}
-    <ul class="advisee-list reveal-stagger">
+    <ul class="advisee-list">
       {% for s in grp.students %}
       <li>
         <span class="advisee-name">{{ s.name }}</span>,
@@ -29,12 +27,12 @@
 </section>
 
 <section class="alumni-section">
-  <h2 class="section-h reveal">Past Lab Members</h2>
-  <div class="carousel reveal" data-carousel>
+  <h2 class="section-h">Past Lab Members</h2>
+  <div class="carousel" data-carousel>
     <div class="carousel-track" data-carousel-track tabindex="0" aria-label="Past lab member photos, scrollable">
       {% for entry in data.past_members %}
         {% if entry.photo %}
-        <figure class="carousel-item tilt-card">
+        <figure class="carousel-item">
           <div class="carousel-media">
             <img src="{{ entry.photo }}" alt="Lab {{ entry.year }}" loading="lazy"
                  class="zoomable" data-zoomable="{{ entry.photo }}" data-caption="Lab {{ entry.year }}"
@@ -45,7 +43,7 @@
         {% endif %}
         {% if entry.photos %}
           {% for p in entry.photos %}
-          <figure class="carousel-item tilt-card">
+          <figure class="carousel-item">
             <div class="carousel-media">
               <img src="{{ p }}" alt="Lab {{ entry.year }}" loading="lazy"
                    class="zoomable" data-zoomable="{{ p }}" data-caption="Lab {{ entry.year }}" />
