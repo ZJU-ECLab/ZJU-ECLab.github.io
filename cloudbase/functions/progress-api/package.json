@@ -4,6 +4,7 @@
   "description": "ECLab authenticated shared progress board — CloudBase cloud function.",
   "main": "index.js",
   "dependencies": {
-    "@cloudbase/node-sdk": "3.18.1"
+    "@cloudbase/node-sdk": "3.18.3",
+    "sax": "1.6.0"
   }
 }

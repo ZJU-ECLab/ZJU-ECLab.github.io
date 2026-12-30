@@ -16,7 +16,7 @@
 //   project_members   — one doc per (project, member)
 //   progress_entries  — one doc per progress entry
 //   project_plans     — one todo item with a deadline per doc
-//   member_identities — private phone -> roster member bindings
+//   member_identities — private CloudBase accounts -> stable roster member IDs
 // Each doc keeps its own string `id` field (project-<uuid> / progress-<uuid>)
 // so the client keeps keying on `id`, independent of CloudBase's own `_id`.
 
@@ -88,6 +88,12 @@ function cleanText(value, maxLength) {
   return value.trim().slice(0, maxLength);
 }
 
+function normalizeEmail(value) {
+  if (typeof value !== 'string') return '';
+  const email = value.trim().toLowerCase();
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : '';
+}
+
 function normalizePhone(value) {
   const digits = cleanText(value, 40).replace(/\D/g, '');
   if (/^1\d{10}$/.test(digits)) return `+86${digits}`;
@@ -119,14 +125,42 @@ function callerIdentity(context) {
   };
 }
 
-async function firstIdentity(where) {
-  const res = await db.collection(COL_IDENTITIES).where(where).limit(1).get();
-  return (res.data && res.data[0]) || null;
+async function findIdentities(where) {
+  // A second match is an ambiguous binding. Never choose a member by row order.
+  const res = await db.collection(COL_IDENTITIES).where(where).limit(2).get();
+  return res.data || [];
 }
 
 function profileUid(userInfo) {
   if (!userInfo) return '';
   return cleanText(userInfo.uid || userInfo.uuid || userInfo.Uid || userInfo.UUID || userInfo.sub, 160);
+}
+
+function acceptsEmailProfile(userInfo) {
+  // The Node SDK normally returns only a login email. Honor explicit
+  // verification flags on directory versions that include them.
+  if (!userInfo) return false;
+  const verified = userInfo.emailVerified ?? userInfo.email_verified ?? userInfo.EmailVerified;
+  return verified == null || verified === true || verified === 'true' || verified === 1;
+}
+
+async function verifyEmailClaim(uid, email) {
+  // The admin directory's login email belongs to the platform-injected UID.
+  // Never use a display name, username or editable profile metadata as proof.
+  const auth = app.auth();
+  try {
+    const { userInfo } = await auth.queryUserInfo({ uid });
+    const returnedUid = profileUid(userInfo);
+    if (!acceptsEmailProfile(userInfo) || (returnedUid && returnedUid !== uid)) return false;
+    const address = userInfo.email || userInfo.Email;
+    if (address) return normalizeEmail(address) === email;
+
+    // Some Auth v2 profiles omit the login address on lookup by UID.
+    const reverse = await auth.queryUserInfo({ platform: 'EMAIL', platformId: email });
+    return acceptsEmailProfile(reverse.userInfo) && profileUid(reverse.userInfo) === uid;
+  } catch (_) {
+    return false;
+  }
 }
 
 function profilePhone(userInfo) {
@@ -179,48 +213,65 @@ async function verifyPhoneClaim(uid, phone) {
   return false;
 }
 
-async function rememberVerifiedCaller(doc, caller) {
-  const existingUid = cleanText(doc.auth_uid, 160);
-  if (existingUid && existingUid !== caller.uid) return false;
+async function bindAccount(doc, uid, field, uidField) {
+  if (doc[uidField]) return doc[uidField] === uid;
 
-  const updates = {
-    auth_uid: caller.uid,
-    updated_at: new Date().toISOString()
-  };
-  await db.collection(COL_IDENTITIES).doc(doc._id).update(updates);
-  return true;
+  // Only claim the still-empty slot for this exact address and member. A
+  // parallel sign-in or an administrator's edit must not overwrite a binding.
+  const result = await db.collection(COL_IDENTITIES).where({
+    _id: doc._id,
+    member_id: doc.member_id,
+    [field]: doc[field],
+    [uidField]: doc[uidField] === undefined ? db.command.exists(false) : doc[uidField]
+  }).update({ [uidField]: uid, updated_at: new Date().toISOString() });
+  return result.updated === 1;
 }
 
-async function resolveAuthenticatedMember(context, phoneClaim) {
+async function resolveAuthenticatedMember(context, claims) {
   const caller = callerIdentity(context);
   if (!caller.uid || caller.isAnonymous) {
-    return { response: unauthorized('请先通过手机号登录。') };
+    return { response: unauthorized('请先使用邮箱登录。') };
   }
 
-  // On first login, the browser repeats the number used for SMS authentication.
-  // The admin Auth API proves that number belongs to this caller UUID before it
-  // is matched against the private identity collection.
-  const phone = normalizePhone(phoneClaim);
-  let identity = await firstIdentity({ auth_uid: caller.uid });
-  if (!identity && phone) {
-    if (!(await verifyPhoneClaim(caller.uid, phone))) {
-      return { response: forbidden('无法验证当前登录账号的手机号。') };
+  // Email sign-in can create a different CloudBase UID from SMS sign-in.
+  // Keep both on the same private identity row, with the same roster member ID.
+  const linked = await findIdentities(db.command.or([
+    { email_auth_uid: caller.uid }, { auth_uid: caller.uid }
+  ]));
+  if (linked.length > 1) return { response: conflict('账号关联了多名成员，请联系管理员。') };
+  let identity = linked[0];
+
+  // Only /auth/me can enroll an account. Other routes only use the saved UID.
+  const email = normalizeEmail(claims && claims.email);
+  const phone = normalizePhone(claims && claims.phone);
+  if (claims && claims.email && !email) return { response: badRequest('邮箱地址无效。') };
+  if (email && phone) return { response: badRequest('请只选择一种登录方式。') };
+  if (email || phone) {
+    const field = email ? 'email' : 'phone_e164';
+    const uidField = email ? 'email_auth_uid' : 'auth_uid';
+    const value = email || phone;
+    if (identity && identity[field] !== value) {
+      return { response: conflict('此账号已关联其他成员信息，请联系管理员。') };
     }
-    identity = await firstIdentity({ phone_e164: phone });
+    if (!identity || identity[uidField] !== caller.uid) {
+      const verified = email
+        ? await verifyEmailClaim(caller.uid, email)
+        : await verifyPhoneClaim(caller.uid, phone);
+      if (!verified) return { response: forbidden('无法验证当前登录账号，请重新登录。') };
+
+      const matches = await findIdentities({ [field]: value });
+      if (matches.length !== 1 || !cleanText(matches[0].member_id, 120)) {
+        return { response: forbidden('未找到唯一的实验室成员记录，请联系管理员。') };
+      }
+      identity = matches[0];
+      if (!(await bindAccount(identity, caller.uid, field, uidField))) {
+        return { response: conflict('此成员身份已绑定到另一个账号，请联系管理员。') };
+      }
+    }
   }
 
-  if (!identity) {
-    return { response: forbidden('此 CloudBase 账号尚未关联实验室成员。') };
-  }
-
-  const memberId = cleanText(identity.member_id, 120);
-  if (!memberId) {
-    return { response: forbidden('成员身份记录缺少 member_id。') };
-  }
-  if (!(await rememberVerifiedCaller(identity, caller))) {
-    return { response: conflict('此成员身份已绑定到另一个 CloudBase 账号。') };
-  }
-
+  const memberId = cleanText(identity && identity.member_id, 120);
+  if (!memberId) return { response: forbidden('此账号尚未关联实验室成员。') };
   return { caller, memberId };
 }
 
@@ -621,7 +672,7 @@ async function route(event, context) {
 
   if (path === '/api/progress/auth/me') {
     if (method !== 'GET' && method !== 'POST') return methodNotAllowed();
-    const identity = await resolveAuthenticatedMember(context, body && body.phone);
+    const identity = await resolveAuthenticatedMember(context, body);
     if (identity.response) return identity.response;
     return json({
       memberId: identity.memberId,
@@ -629,7 +680,7 @@ async function route(event, context) {
     });
   }
 
-  const identity = await resolveAuthenticatedMember(context, '');
+  const identity = await resolveAuthenticatedMember(context);
   if (identity.response) return identity.response;
   const memberId = identity.memberId;
 

@@ -5,7 +5,7 @@ template: progress.html
 description: 情绪与文化实验室课题进展。
 robots: noindex, nofollow, noarchive
 # Authenticated CloudBase Web SDK configuration. Calling the function through
-# the SDK lets CloudBase inject the verified phone user's UUID.
+# the SDK lets CloudBase inject the authenticated user's UUID.
 cloudbase_env: eclab-progress-d9gm1x6ro276d951a
 cloudbase_region: ap-shanghai
 cloudbase_function: progress-api

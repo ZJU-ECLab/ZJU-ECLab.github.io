@@ -12,7 +12,7 @@
   var leaderId = root.getAttribute('data-leader-id') || '';
   var cloudApp = null;
   var auth = null;
-  var verificationInfo = null;
+  var verification = null;
   var countdownTimer = null;
 
   // Selectable project status tags. The last one is the terminal "ended" state
@@ -64,7 +64,10 @@
 
   var gate = root.querySelector('[data-progress-gate]');
   var workspace = root.querySelector('[data-workspace]');
-  var phoneLoginForm = root.querySelector('[data-phone-login]');
+  var loginForm = root.querySelector('[data-email-login]');
+  var emailInput = loginForm.elements.email;
+  var codeInput = loginForm.elements.code;
+  var loginSubmit = loginForm.querySelector('[type="submit"]');
   var sendCodeBtn = root.querySelector('[data-send-code]');
   var loginStatus = root.querySelector('[data-login-status]');
   var memberSelect = root.querySelector('[data-member-select]');
@@ -238,7 +241,7 @@
     });
   }
 
-  /* ---------- CloudBase phone authentication ---------- */
+  /* ---------- CloudBase email authentication ---------- */
 
   function setLoginStatus(message, isError) {
     if (!loginStatus) return;
@@ -247,18 +250,25 @@
   }
 
   function setLoginBusy(busy) {
-    if (sendCodeBtn) sendCodeBtn.disabled = !!busy || !!countdownTimer;
-    if (phoneLoginForm) {
-      var submit = phoneLoginForm.querySelector('[type="submit"]');
-      if (submit) submit.disabled = !!busy || !verificationInfo;
-    }
+    emailInput.readOnly = busy;
+    codeInput.readOnly = busy;
+    codeInput.disabled = !verification;
+    sendCodeBtn.disabled = busy || !!countdownTimer;
+    loginSubmit.disabled = busy || !verification;
   }
 
-  function normalizePhone(value) {
-    var digits = String(value || '').replace(/\D/g, '');
-    if (/^1\d{10}$/.test(digits)) return '+86' + digits;
-    if (/^861\d{10}$/.test(digits)) return '+' + digits;
-    return '';
+  function currentEmail() {
+    return emailInput.value.trim().toLowerCase();
+  }
+
+  function clearVerification() {
+    verification = null;
+    codeInput.value = '';
+    codeInput.disabled = true;
+    loginSubmit.disabled = true;
+    if (countdownTimer) window.clearInterval(countdownTimer);
+    countdownTimer = null;
+    sendCodeBtn.textContent = '获取验证码';
   }
 
   function authErrorMessage(error, fallback) {
@@ -277,8 +287,8 @@
     return message || fallback;
   }
 
-  function resolveMember(phone) {
-    return api('POST', '/auth/me', { phone: phone || '' }).then(function (data) {
+  function resolveMember(email) {
+    return api('POST', '/auth/me', email ? { email: email } : {}).then(function (data) {
       var member = findMember(data.memberId);
       if (!member) throw new Error('登录账号关联了未知的成员记录。');
       return data;
@@ -293,95 +303,89 @@
     });
   }
 
-  function sendPhoneCode() {
-    if (!auth || !phoneLoginForm) return;
-    var phone = normalizePhone(phoneLoginForm.elements.phone.value);
-    if (!phone) {
-      setLoginStatus('请输入正确的中国大陆手机号。', true);
+  function sendEmailCode() {
+    if (!auth || sendCodeBtn.disabled) return;
+    var email = currentEmail();
+    if (!emailInput.validity.valid || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setLoginStatus('请输入有效的邮箱地址。', true);
+      emailInput.focus();
       return;
     }
 
     setLoginBusy(true);
     setLoginStatus('正在发送验证码…');
-    auth.getVerification({ phone_number: phone }).then(function (info) {
-      verificationInfo = info;
-      var code = phoneLoginForm.elements.code;
-      var submit = phoneLoginForm.querySelector('[type="submit"]');
-      if (code) { code.disabled = false; code.focus(); }
-      if (submit) submit.disabled = false;
-      setLoginStatus('验证码已发送，请查看短信。');
+    auth.getVerification({ email: email }).then(function (info) {
+      if (!info || !info.verification_id) throw new Error('验证码发送失败，请稍后重试。');
+      verification = { email: email, info: info };
+      codeInput.value = '';
+      setLoginStatus('验证码已发送，请查收邮件。');
 
       var remaining = 60;
-      if (sendCodeBtn) {
-        sendCodeBtn.disabled = true;
-        sendCodeBtn.textContent = remaining + ' 秒后重发';
-      }
+      sendCodeBtn.textContent = remaining + ' 秒后重发';
       countdownTimer = window.setInterval(function () {
         remaining -= 1;
         if (remaining <= 0) {
           window.clearInterval(countdownTimer);
           countdownTimer = null;
-          if (sendCodeBtn) { sendCodeBtn.disabled = false; sendCodeBtn.textContent = '重新发送'; }
+          sendCodeBtn.disabled = emailInput.readOnly;
+          sendCodeBtn.textContent = '重新发送';
           return;
         }
-        if (sendCodeBtn) sendCodeBtn.textContent = remaining + ' 秒后重发';
+        sendCodeBtn.textContent = remaining + ' 秒后重发';
       }, 1000);
-    }).catch(function (error) {
-      setLoginStatus(authErrorMessage(error, '验证码发送失败。'), true);
-    }).then(function () {
       setLoginBusy(false);
+      codeInput.focus();
+    }).catch(function (error) {
+      setLoginBusy(false);
+      setLoginStatus(authErrorMessage(error, '验证码发送失败。'), true);
     });
   }
 
-  function completePhoneLogin(event) {
+  function emailChanged() {
+    if (verification && currentEmail() !== verification.email) {
+      clearVerification();
+      setLoginBusy(false);
+      setLoginStatus('邮箱已更改，请重新获取验证码。');
+    }
+  }
+
+  function completeEmailLogin(event) {
     event.preventDefault();
-    if (!auth || !phoneLoginForm || !verificationInfo) return;
-    var phone = normalizePhone(phoneLoginForm.elements.phone.value);
-    var code = String(phoneLoginForm.elements.code.value || '').trim();
-    if (!phone || !/^\d{6}$/.test(code)) {
-      setLoginStatus('请输入手机号和 6 位验证码。', true);
+    if (!auth || loginSubmit.disabled) return;
+    emailChanged();
+    if (!verification) return;
+    var email = verification.email;
+    var code = codeInput.value.trim();
+    if (!/^\d{6}$/.test(code)) {
+      setLoginStatus('请输入邮件中的 6 位验证码。', true);
       return;
     }
 
     setLoginBusy(true);
-    setLoginStatus('正在验证手机号…');
+    setLoginStatus('正在验证邮箱…');
     var signedIn = false;
-    auth.signInWithSms({
-      verificationInfo: verificationInfo,
+    auth.signInWithEmail({
+      verificationInfo: verification.info,
       verificationCode: code,
-      phoneNum: phone
+      email: email
     }).then(function () {
       signedIn = true;
-      return resolveMember(phone);
+      return resolveMember(email);
     }).then(function (memberData) {
-      verificationInfo = null;
-      if (countdownTimer) {
-        window.clearInterval(countdownTimer);
-        countdownTimer = null;
-      }
-      if (sendCodeBtn) sendCodeBtn.textContent = '获取验证码';
-      phoneLoginForm.reset();
+      clearVerification();
+      loginForm.reset();
       return openMemberSession(memberData);
     }).catch(function (error) {
-      // A rejected SMS code does not invalidate the verification request. Keep
-      // the input enabled so the member can correct the code immediately.
       if (!signedIn) {
-        var retryInput = phoneLoginForm.elements.code;
-        if (retryInput) {
-          retryInput.value = '';
-          retryInput.disabled = false;
-          retryInput.focus();
-        }
+        // Allow correcting a mistyped code without requesting another email.
+        codeInput.value = '';
+        codeInput.focus();
         setLoginStatus(authErrorMessage(error, '登录失败，请检查验证码后重试。'), true);
         return;
       }
       return auth.signOut().catch(function () {}).then(function () {
-        verificationInfo = null;
-        var codeInput = phoneLoginForm.elements.code;
-        var submit = phoneLoginForm.querySelector('[type="submit"]');
-        if (codeInput) { codeInput.value = ''; codeInput.disabled = true; }
-        if (submit) submit.disabled = true;
-        setLoginStatus(authErrorMessage(error, '手机号未匹配到实验室成员。'), true);
+        clearVerification();
+        setLoginStatus(authErrorMessage(error, '邮箱未匹配到实验室成员。'), true);
       });
     }).then(function () {
       setLoginBusy(false);
@@ -397,19 +401,9 @@
       state.openPanels = {};
       setProjectNavOpen(false, false);
       showWorkspace(false);
-      verificationInfo = null;
-      if (countdownTimer) {
-        window.clearInterval(countdownTimer);
-        countdownTimer = null;
-      }
-      if (sendCodeBtn) { sendCodeBtn.disabled = false; sendCodeBtn.textContent = '获取验证码'; }
-      if (phoneLoginForm) {
-        phoneLoginForm.reset();
-        var code = phoneLoginForm.elements.code;
-        var submit = phoneLoginForm.querySelector('[type="submit"]');
-        if (code) code.disabled = true;
-        if (submit) submit.disabled = true;
-      }
+      clearVerification();
+      loginForm.reset();
+      setLoginBusy(false);
       setLoginStatus('已退出登录。');
       updateHeading();
     });
@@ -2219,7 +2213,7 @@
 
   function createProject(event) {
     event.preventDefault();
-    if (!state.activeMemberId) { showToast('请先使用手机号登录。', true); return; }
+    if (!state.activeMemberId) { showToast('请先使用邮箱登录。', true); return; }
     var name = projectForm.elements.name.value.trim();
     var startDate = projectForm.elements.startDate.value;
     if (!name || !startDate) return;
@@ -2248,7 +2242,7 @@
   }
 
   function addProgress(projectId, payload) {
-    if (!state.activeMemberId) { showToast('请先使用手机号登录。', true); return; }
+    if (!state.activeMemberId) { showToast('请先使用邮箱登录。', true); return; }
     var project = findProject(projectId);
     if (!project) return;
     if (!canEdit(project)) { showToast('你不是该课题的成员。', true); return; }
@@ -2332,7 +2326,7 @@
   }
 
   function addPlan(projectId, payload) {
-    if (!state.activeMemberId) { showToast('请先使用手机号登录。', true); return; }
+    if (!state.activeMemberId) { showToast('请先使用邮箱登录。', true); return; }
     var project = findProject(projectId);
     if (!project) return;
     if (!canEdit(project)) { showToast('你不是该课题的成员。', true); return; }
@@ -2537,8 +2531,9 @@
   /* ---------- events ---------- */
 
   function bindEvents() {
-    if (sendCodeBtn) sendCodeBtn.addEventListener('click', sendPhoneCode);
-    if (phoneLoginForm) phoneLoginForm.addEventListener('submit', completePhoneLogin);
+    sendCodeBtn.addEventListener('click', sendEmailCode);
+    emailInput.addEventListener('input', emailChanged);
+    loginForm.addEventListener('submit', completeEmailLogin);
     if (signOutBtn) signOutBtn.addEventListener('click', signOut);
     if (memberSelect) {
       memberSelect.addEventListener('change', function () {
@@ -2642,15 +2637,15 @@
     }
 
     if (!auth.hasLoginState()) {
-      setLoginStatus('请输入手机号并获取验证码。');
+      setLoginBusy(false);
       return;
     }
 
     setLoginBusy(true);
     setLoginStatus('正在恢复登录状态…');
-    resolveMember('').then(openMemberSession).catch(function (error) {
+    resolveMember().then(openMemberSession).catch(function (error) {
       return auth.signOut().catch(function () {}).then(function () {
-        setLoginStatus(error.message || '登录状态无效，请重新使用手机号登录。', true);
+        setLoginStatus(error.message || '登录状态无效，请重新使用邮箱登录。', true);
       });
     }).then(function () {
       setLoginBusy(false);

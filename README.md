@@ -115,12 +115,13 @@ by DOI, with the title used when a DOI is unavailable.
 ## Hidden internal progress page
 
 `/progress/` is intentionally absent from navigation and marked `noindex`. Lab
-members sign in with a phone number and SMS code; the CloudBase function resolves
-the verified account through a private member-identity collection, so users no
-longer select an editing identity. Shared data is stored in CloudBase's document
-database. Project cards include shared todo plans whose deadlines are marked on
-the progress timeline. Cached browser data is read-only when the service is
-unavailable. See `docs/progress-page.md` for Auth setup and the data model.
+members sign in with a six-digit email code. The CloudBase function checks the
+verified account against private member records. Existing phone sessions and
+email logins resolve to the same stable roster IDs. Shared data is stored in
+CloudBase's document database. Project cards include shared todo plans whose
+deadlines are marked on the progress timeline. Cached browser data is read-only
+when the service is unavailable. See [the progress board guide](docs/progress-page.md)
+for email setup, roster updates and the data model.
 
 ## Deployment
 

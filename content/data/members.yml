@@ -6,12 +6,14 @@
 # leaves the People page. Derived once from people.yml; maintain it by hand.
 #
 # Fields:
-#   id       stable slug used as the member id everywhere (URLs, D1 rows).
+#   id       stable slug used as the member id everywhere (URLs, CloudBase).
 #            Keep it stable forever — changing it orphans existing project data.
 #   name_zh  Chinese name (shown first when present).
 #   name_en  English name.
 #   group    grouping label (informational only).
-#   leader   optional; exactly one member should be true. The Worker auto-adds
+#   email    optional public login address when people.yml has none. Private
+#            addresses belong only in CloudBase's member_identities.
+#   leader   optional; exactly one member should be true. The function auto-adds
 #            this member to every project and the UI cannot remove them.
 #
 # The build derives `label` as "name_zh / name_en". The lab mascot is excluded.
@@ -25,6 +27,7 @@ members:
   - id: roujia-feng
     name_zh: 冯柔佳
     name_en: Roujia Feng
+    email: fengrj@zju.edu.cn
     group: Postdoctoral Researcher
   - id: zhihe-pan
     name_zh: 潘之禾
